@@ -16,7 +16,8 @@ if [[ -e /dev/kvm ]]; then
 fi
 echo "accel=$ACCEL" | tee "$OUT/info.txt"
 mkdir -p "$OUT/probe-src" && cp "$(dirname "$0")/installed-probe.sh" "$OUT/probe-src/p.sh"
-genisoimage -quiet -V PROBE -o "$OUT/probe.iso" "$OUT/probe-src"
+printf 'mkdir -p ~/.config/uwsm\nprintf "export LIBGL_ALWAYS_SOFTWARE=1\\n" >> ~/.config/uwsm/env-hyprland\n' > "$OUT/probe-src/fixa.sh"
+genisoimage -quiet -R -J -V PROBE -o "$OUT/probe.iso" "$OUT/probe-src"
 cp /usr/share/OVMF/OVMF_VARS_4M.fd "$OUT/vars.fd" 2>/dev/null || cp /usr/share/OVMF/OVMF_VARS.fd "$OUT/vars.fd"
 code=/usr/share/OVMF/OVMF_CODE_4M.fd; [[ -f $code ]] || code=/usr/share/OVMF/OVMF_CODE.fd
 qemu-img create -f qcow2 "$OUT/disk.qcow2" 60G >/dev/null
@@ -72,22 +73,30 @@ while true; do
   sleep 10; t=$((t+10))
 done
 sleep 20; stopvm
-# std-VGA post-login diagnosis: log in at sddm, then read the session logs on tty3, one screenful per command.
+# 1) baseline on std VGA, 2) candidate software-GL env on std, 3) same installed disk on virtio, 4) on qxl.
+login_greeter() { type_text monarch; press ret; }
 launch -cdrom "$OUT/probe.iso" -boot c
-sleep 130; shot 20-greeter
-type_text monarch; press ret; sleep 75; shot 22-after-login-75s
+sleep 130; shot 20-std-greeter
+login_greeter; sleep 75; shot 22-std-after-login
+# Candidate A: force Mesa software GL for the Hyprland session, restart the session.
 chord ctrl alt f3; sleep 8
 type_text hory; press ret; sleep 3; type_text monarch; press ret; sleep 6
-type_text "ls -l /dev/dri"; press ret; sleep 3; shot 40-dev-dri
-type_text "clear"; press ret; sleep 1
-type_text "ps -u hory -o pid,comm"; press ret; sleep 3; shot 41-processes
-type_text "clear"; press ret; sleep 1
-type_text "journalctl --user -b --no-pager -n 46"; press ret; sleep 4; shot 42-user-journal
-type_text "clear"; press ret; sleep 1
-type_text "journalctl -b --no-pager -p warning -n 46"; press ret; sleep 4; shot 43-system-warnings
-type_text "clear"; press ret; sleep 1
-type_text "ls /run/user/1000/hypr"; press ret; sleep 2
-type_text "tail -n 46 /run/user/1000/hypr/*/hyprland.log"; press ret; sleep 3; shot 44-hyprland-log
-type_text "clear"; press ret; sleep 1
-type_text "ls -a .cache/hyprland .local/state/hyprland"; press ret; sleep 2; shot 45-crash-dirs
+type_text "sudo mount /dev/sr0 /mnt"; press ret; sleep 3; type_text monarch; press ret; sleep 3
+type_text "bash /mnt/fixa.sh"; press ret; sleep 2
+type_text "cat .config/uwsm/env-hyprland"; press ret; sleep 2; shot 30-fixa-applied
+type_text "loginctl terminate-user hory"; press ret; sleep 25
+chord ctrl alt f1; sleep 15; shot 31-std-greeter-after-terminate
+login_greeter; sleep 80; shot 32-std-after-login-with-software-gl
+chord ctrl alt f3; sleep 8
+type_text hory; press ret; sleep 3; type_text monarch; press ret; sleep 6
+type_text "tail -n 24 /run/user/1000/hypr/*/hyprland.log"; press ret; sleep 3; shot 33-std-hyprland-log-with-software-gl
+stopvm
+# Same installed disk, different emulated display (this is "change the video device of the existing VM").
+VGA_SAVE=${PROBE_VGA:-virtio}
+for v in virtio qxl; do
+  PROBE_VGA=$v launch -cdrom "$OUT/probe.iso" -boot c
+  sleep 130; shot "40-$v-greeter"
+  login_greeter; sleep 80; shot "41-$v-after-login-same-disk"
+  stopvm
+done
 echo done
