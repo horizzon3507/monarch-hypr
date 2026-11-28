@@ -4,6 +4,7 @@
 # usage: qemu-full-install-probe.sh <iso> <outdir>
 set -uo pipefail
 ISO=$1 OUT=$2; mkdir -p "$OUT"
+ENCRYPT=${PROBE_ENCRYPT:-0}  # 1 = the wizard default (LUKS), what a user gets by pressing Return
 sudo apt-get update -qq
 sudo apt-get install -y -qq qemu-system-x86 ovmf imagemagick tesseract-ocr socat genisoimage >/dev/null
 ACCEL=tcg
@@ -52,7 +53,7 @@ step "install disk" 60 12-disk; press ret
 wait_for "installation mode\|recovery possible" 60 || exit 1
 if ocr | grep -qi "installation mode"; then press ret; fi
 step "recovery possible" 60 13-warning
-press ctrl-c; step "without encryption" 30 14-unencrypted; press ret
+if [[ $ENCRYPT == 1 ]]; then press ret; else press ctrl-c; step "without encryption" 30 14-unencrypted; press ret; fi
 echo "install started $(date +%T)"
 t=0
 while true; do
@@ -66,11 +67,18 @@ done
 sleep 20; stopvm
 # Boot the installed disk (ISO detached) with the probe CD attached.
 launch -cdrom "$OUT/probe.iso" -boot c
-sleep 120; shot 20-after-reboot-120s
-sleep 60;  shot 21-after-reboot-180s
+# What the user sees right after reboot, BEFORE typing anything.
+for t in 10 25 45 70; do sleep $((t==10?10:t==25?15:t==45?20:25)); shot "19-first-boot-${t}s"; done
+if [[ $ENCRYPT == 1 ]]; then
+  # Encrypted boots stop at the LUKS prompt (passphrase = the account password).
+  # Type it blind, like the repo's own harness: the prompt is not reliably visible.
+  type_text monarch; sleep 1; shot 19b-luks-typed; press ret
+fi
+sleep 100; shot 20-after-reboot
 ocr > "$OUT/after-reboot-ocr.txt"
-# Log in at the sddm greeter if it is showing a password prompt.
-type_text monarch; press ret
+# Unencrypted installs stop at the sddm greeter (password only); encrypted
+# installs autologin. Typing the password at a desktop is harmless.
+[[ $ENCRYPT == 1 ]] || { type_text monarch; press ret; }
 sleep 90; shot 22-after-login-90s
 sleep 60; shot 23-after-login-150s
 # Console probe on tty3.

@@ -19,6 +19,10 @@ permissions:
 
 jobs:
   probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        encrypt: ['0', '1']
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
@@ -32,11 +36,11 @@ jobs:
       - name: Install via the wizard, reboot, probe
         run: |
           sudo mkdir -p /mnt/probe-out && sudo chown "$USER" /mnt/probe-out
-          bash iso/test/ci/qemu-full-install-probe.sh "$(ls iso-dl/monarch-*.iso | head -1)" /mnt/probe-out
+          PROBE_ENCRYPT=${{ matrix.encrypt }} bash iso/test/ci/qemu-full-install-probe.sh "$(ls iso-dl/monarch-*.iso | head -1)" /mnt/probe-out
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
-          name: probe-out
+          name: probe-out-encrypt${{ matrix.encrypt }}
           path: |
             /mnt/probe-out/*.png
             /mnt/probe-out/probe-output.txt
