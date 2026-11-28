@@ -3,7 +3,7 @@
 # probe the installed account. Reproduces what a user who installs the ISO sees.
 # usage: qemu-full-install-probe.sh <iso> <outdir>
 set -uo pipefail
-ISO=$1 OUT=$2; mkdir -p "$OUT"
+ISO=$1 OUT=$(realpath -m "$2"); mkdir -p "$OUT"
 ENCRYPT=${PROBE_ENCRYPT:-0}  # 1 = the wizard default (LUKS), what a user gets by pressing Return
 sudo apt-get update -qq
 sudo apt-get install -y -qq qemu-system-x86 ovmf imagemagick tesseract-ocr socat genisoimage >/dev/null
@@ -30,7 +30,7 @@ launch() { # extra args
 stopvm() { kill "$(cat "$OUT/qemu.pid")" 2>/dev/null; sleep 3; }
 trap 'stopvm' EXIT
 qmp() { printf '{"execute":"qmp_capabilities"}\n{"execute":"%s","arguments":%s}\n' "$1" "$2" | socat - UNIX-CONNECT:"$SOCK" >/dev/null 2>&1; }
-shot() { rm -f "$OUT/$1.ppm"; qmp screendump "{\"filename\":\"$PWD/$OUT/$1.ppm\"}"; sleep 1; [[ -s $OUT/$1.ppm ]] && convert "$OUT/$1.ppm" "$OUT/$1.png" && rm -f "$OUT/$1.ppm"; }
+shot() { rm -f "$OUT/$1.ppm"; qmp screendump "{\"filename\":\"$OUT/$1.ppm\"}"; sleep 1; [[ -s $OUT/$1.ppm ]] && convert "$OUT/$1.ppm" "$OUT/$1.png" && rm -f "$OUT/$1.ppm"; }
 press() { qmp send-key "{\"keys\":[{\"type\":\"qcode\",\"data\":\"$1\"}]}"; }
 type_text() { local i c; for ((i=0;i<${#1};i++)); do c=${1:i:1}; case $c in " ") c=spc;; .) c=dot;; /) c=slash;; -) c=minus;; esac; press "$c"; sleep 0.12; done; }
 ocr() { shot .cur; [[ -f $OUT/.cur.png ]] || return 0; convert "$OUT/.cur.png" -colorspace gray -negate -resize 150% "$OUT/.cur-ocr.png"; tesseract "$OUT/.cur-ocr.png" - --psm 6 2>/dev/null; }
