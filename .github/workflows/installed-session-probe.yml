@@ -23,10 +23,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {tag: br0, encrypt: '0', layout: br-abnt2, vga: virtio}
-          - {tag: vmware, encrypt: '0', layout: '', vga: vmware}
-          - {tag: std, encrypt: '0', layout: '', vga: std}
-          - {tag: qxl, encrypt: '0', layout: '', vga: qxl}
+          - {tag: br0, encrypt: '0', layout: br-abnt2, vga: virtio, pwkeys: 'm o n a r c h'}
+          - {tag: brsym, encrypt: '0', layout: br-abnt2, vga: virtio, pwkeys: 'm o n a r c h semicolon slash'}
+          - {tag: vmware, encrypt: '0', layout: '', vga: vmware, pwkeys: ''}
+          - {tag: std, encrypt: '0', layout: '', vga: std, pwkeys: ''}
+          - {tag: qxl, encrypt: '0', layout: '', vga: qxl, pwkeys: ''}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
@@ -40,7 +41,7 @@ jobs:
       - name: Install via the wizard, reboot, probe
         run: |
           sudo mkdir -p /mnt/probe-out && sudo chown "$USER" /mnt/probe-out
-          PROBE_LAYOUT='${{ matrix.layout }}' PROBE_VGA=${{ matrix.vga }} PROBE_ENCRYPT=${{ matrix.encrypt }} bash iso/test/ci/qemu-full-install-probe.sh "$(ls iso-dl/monarch-*.iso | head -1)" /mnt/probe-out
+          PROBE_PWKEYS='${{ matrix.pwkeys }}' PROBE_LAYOUT='${{ matrix.layout }}' PROBE_VGA=${{ matrix.vga }} PROBE_ENCRYPT=${{ matrix.encrypt }} bash iso/test/ci/qemu-full-install-probe.sh "$(ls iso-dl/monarch-*.iso | head -1)" /mnt/probe-out
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:

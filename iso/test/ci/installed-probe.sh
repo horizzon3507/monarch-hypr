@@ -27,6 +27,7 @@ echo "--- hyprland crash reports"; ls -la "$HOME"/.cache/hyprland 2>&1 | head; h
 echo "--- user session journal (hyprland/uwsm/quickshell)"; journalctl --user -b --no-pager 2>&1 | grep -iE 'hyprland|uwsm|quickshell|aquamarine|egl|gbm|drm|renderer|fail|error|crash' | tail -30 | cut -c1-200
 echo "--- hyprland process / wayland socket"; pgrep -a -u "$USER" 'Hyprland|hyprland|quickshell|uwsm' | cut -c1-150; ls /run/user/$(id -u) 2>&1 | head -20
 echo "--- hyprland log"; ls -la "$HOME"/.cache/hyprland 2>&1 | head; tail -25 /run/user/$(id -u)/hypr/*/hyprland.log 2>/dev/null | cut -c1-200
+echo "--- keyboard config"; cat /etc/vconsole.conf 2>&1; echo "[hypr keyboard.lua]"; cat "$HOME"/.config/hypr/keyboard.lua 2>&1; grep -n "br-abnt2\|^us" /usr/share/systemd/kbd-model-map 2>&1 | head -3; cat /usr/share/sddm/hyprland.lua 2>&1 | head -20
 echo "--- hyprland.lua"; ls -la "$HOME"/.config/hypr 2>&1 | head; ls "$HOME/.local/state/monarch/done" 2>&1
 echo "--- coredumps"; coredumpctl list --no-pager 2>&1 | tail -5
 echo "--- plymouth"; systemctl is-active plymouth-start plymouth-quit 2>&1; cat /proc/cmdline

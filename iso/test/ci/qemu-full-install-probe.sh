@@ -37,7 +37,7 @@ chord() { qmp send-key "{\"keys\":[$(printf '{"type":"qcode","data":"%s"},' "$@"
 # Password as physical KEYS, so the layout decides the characters. With br-abnt2 the
 # semicolon key is c-cedilla and the slash key is ";" - a US-vs-BR mismatch between the
 # installer console, the initramfs prompt and sddm shows up as a failed unlock/login.
-pw() { if [[ -n $LAYOUT ]]; then local k; for k in m o n a r c h semicolon slash; do press $k; sleep 0.12; done; else type_text monarch; fi; }
+pw() { if [[ -n $LAYOUT ]]; then local k; for k in ${PROBE_PWKEYS:-m o n a r c h semicolon slash}; do press $k; sleep 0.12; done; else type_text monarch; fi; }
 type_text() { local i c; for ((i=0;i<${#1};i++)); do c=${1:i:1}; case $c in " ") c=spc;; .) c=dot;; /) c=slash;; -) c=minus;; esac; press "$c"; sleep 0.12; done; }
 ocr() { shot .cur; [[ -f $OUT/.cur.png ]] || return 0; convert "$OUT/.cur.png" -colorspace gray -negate -resize 150% "$OUT/.cur-ocr.png"; tesseract "$OUT/.cur-ocr.png" - --psm 6 2>/dev/null; }
 wait_for() { local t=0; until ocr | grep -qi "$1"; do (( t >= $2 )) && { echo "TIMEOUT: $1"; shot "failure-$(echo "$1" | tr -c 'a-z0-9' -)"; return 1; }; sleep 5; t=$((t+5)); done; sleep 1; }
