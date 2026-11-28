@@ -54,11 +54,15 @@ LOGO_HEIGHT=$(wc -l <"$LOGO_PATH" 2>/dev/null || echo 0)
 (( LOGO_WIDTH > 0 )) || LOGO_WIDTH=81
 (( LOGO_HEIGHT > 0 )) || LOGO_HEIGHT=1
 
-export GUM_CONFIRM_PROMPT_FOREGROUND="6"
+# Purple (ANSI 5, Tokyo Night bb9af7) for every installer prompt and button;
+# green/cyan stay reserved for status text, not controls.
+export GUM_CONFIRM_PROMPT_FOREGROUND="5"
 export GUM_CONFIRM_SELECTED_FOREGROUND="0"
-export GUM_CONFIRM_SELECTED_BACKGROUND="2"
+export GUM_CONFIRM_SELECTED_BACKGROUND="5"
 export GUM_CONFIRM_UNSELECTED_FOREGROUND="7"
 export GUM_CONFIRM_UNSELECTED_BACKGROUND="0"
+export GUM_CHOOSE_CURSOR_FOREGROUND="5"
+export GUM_CHOOSE_SELECTED_FOREGROUND="5"
 
 # Same Tokyo Night VT palette the ISO configurator sets, so the first-boot
 # form looks like a continuation of the install.
