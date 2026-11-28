@@ -1,0 +1,25 @@
+#!/bin/bash
+# Runs INSIDE the installed guest (mounted from a probe CD). Dumps the state of
+# the account the real installer created, to the serial console and /tmp.
+exec > >(tee /dev/ttyS0) 2>&1
+echo "=====PROBE-BEGIN====="
+echo "--- whoami/id"; id; echo "HOME=$HOME"
+echo "--- sessions"; loginctl list-sessions --no-legend 2>&1
+echo "--- wayland-sessions"; ls -la /usr/share/wayland-sessions 2>&1
+echo "--- sddm conf"; cat /etc/sddm.conf.d/*.conf 2>&1 | head -30
+echo "--- sddm state"; cat /var/lib/sddm/state.conf 2>&1
+echo "--- compositor/shell processes"; ps -eo pid,user,args | grep -E 'Hyprland|hyprland|quickshell|uwsm|mako|sddm' | grep -v grep | cut -c1-200
+echo "--- ~/.config/hypr"; ls -la "$HOME/.config/hypr" 2>&1
+echo "--- hyprland.lua head"; head -25 "$HOME/.config/hypr/hyprland.lua" 2>&1
+echo "--- keyboard.lua"; cat "$HOME/.config/hypr/keyboard.lua" 2>&1
+echo "--- verify-config"; XDG_RUNTIME_DIR=$(mktemp -d) Hyprland --verify-config --config "$HOME/.config/hypr/hyprland.lua" 2>&1 | tail -15
+echo "--- skel"; ls -la /etc/skel/.config 2>&1 | head -40
+echo "--- monarch state/done"; ls -la "$HOME/.local/state/monarch" "$HOME/.local/state/monarch/done" 2>&1 | head -30
+echo "--- first-run/finalize logs"; for f in "$HOME"/.local/state/monarch/*.log; do echo "## $f"; tail -15 "$f"; done 2>&1 | head -60
+echo "--- install logs"; ls -la /var/log/monarch* /var/log/*install* 2>&1 | head; tail -40 /var/log/monarch-install.log 2>&1
+echo "--- hyprctl"
+sig=$(ls /run/user/$(id -u)/hypr 2>/dev/null | head -1); echo "sig=$sig"
+if [[ -n $sig ]]; then export XDG_RUNTIME_DIR=/run/user/$(id -u) HYPRLAND_INSTANCE_SIGNATURE=$sig; hyprctl configerrors 2>&1 | head -20; echo "binds: $(hyprctl binds -j 2>/dev/null | grep -c '"key"')"; hyprctl version 2>&1 | head -3; fi
+echo "--- user journal warnings"; journalctl -b -p warning -n 40 --no-pager 2>&1 | cut -c1-220 | tail -40
+echo "--- packages"; pacman -Q monarch hyprland quickshell uwsm sddm 2>&1
+echo "=====PROBE-END====="
