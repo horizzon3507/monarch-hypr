@@ -60,21 +60,31 @@ step "Full name" 60 06-full-name || exit 1; press ret
 step "Email address" 60 07-email || exit 1; press ret
 step Hostname 60 08-hostname || exit 1; press ret
 step Timezone 180 09-timezone || exit 1; press ret
-step "look right" 60 10-review-confirm || exit 1; press ret
+step "look right" 60 10-review-confirm || exit 1
+# Other button state: toggle to the negative button and capture it, then back.
+press right; sleep 2; shot 10b-review-confirm-no-selected
+press left; sleep 2; shot 10c-review-confirm-yes-again
+press ret
 step "software profile" 60 11-software-profile || exit 1; press ret
 step "install disk" 60 12-install-disk || exit 1; press ret
 step "recovery possible" 60 13-disk-warning-confirm || exit 1
+press right; sleep 2; shot 13b-disk-warning-other-button-selected
 echo "stopped before install (disk untouched)"
 
 # Pixel gate: controls must be purple (#bb9af7), never the old green (#9ece6a)
 # or cyan (#7dcfff) prompt color, on every confirm screen.
-count() { convert "$1" txt:- 2>/dev/null | grep -ci "$2"; }
-for s in 10-review-confirm 13-disk-warning-confirm; do
+# Count one color below the animated logo (its accents drift through cyan).
+count() { convert "$1" -gravity south -crop 100%x75%+0+0 +repage txt:- 2>/dev/null | grep -ci "$2"; }
+for s in 10-review-confirm 10b-review-confirm-no-selected 10c-review-confirm-yes-again 13-disk-warning-confirm 13b-disk-warning-other-button-selected; do
   g=$(count "$OUT/$s.png" '#9ECE6A'); p=$(count "$OUT/$s.png" '#BB9AF7'); c=$(count "$OUT/$s.png" '#7DCFFF')
   echo "COLORS $s green=$g purple=$p cyan=$c"
   if (( g > 0 )); then echo "FAIL $s: green pixels in a confirm screen"; fail=1; fi
   if (( c > 0 )); then echo "FAIL $s: cyan prompt pixels in a confirm screen"; fail=1; fi
-  if (( p < 400 )); then echo "FAIL $s: expected purple button/prompt pixels, found $p"; fail=1; fi
+  if [[ $s == 10b* || $s == 13b* ]]; then :; elif (( p < 400 )); then echo "FAIL $s: expected purple button/prompt pixels, found $p"; fail=1; fi
+done
+for s in 02-keyboard-layout 03-username 08-hostname 09-timezone 11-software-profile 12-install-disk; do
+  g=$(count "$OUT/$s.png" '#9ECE6A'); echo "COLORS $s green=$g"
+  if (( g > 0 )); then echo "FAIL $s: green pixels"; fail=1; fi
 done
 (( fail == 0 )) && echo "INSTALLER-STYLE RESULT: GREEN" || echo "INSTALLER-STYLE RESULT: RED"
 exit $fail
