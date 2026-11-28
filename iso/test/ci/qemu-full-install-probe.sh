@@ -32,6 +32,7 @@ trap 'stopvm' EXIT
 qmp() { printf '{"execute":"qmp_capabilities"}\n{"execute":"%s","arguments":%s}\n' "$1" "$2" | socat - UNIX-CONNECT:"$SOCK" >/dev/null 2>&1; }
 shot() { rm -f "$OUT/$1.ppm"; qmp screendump "{\"filename\":\"$OUT/$1.ppm\"}"; sleep 1; [[ -s $OUT/$1.ppm ]] && convert "$OUT/$1.ppm" "$OUT/$1.png" && rm -f "$OUT/$1.ppm"; }
 press() { qmp send-key "{\"keys\":[{\"type\":\"qcode\",\"data\":\"$1\"}]}"; }
+chord() { qmp send-key "{\"keys\":[$(printf '{"type":"qcode","data":"%s"},' "$@" | sed 's/,$//')]}"; }
 type_text() { local i c; for ((i=0;i<${#1};i++)); do c=${1:i:1}; case $c in " ") c=spc;; .) c=dot;; /) c=slash;; -) c=minus;; esac; press "$c"; sleep 0.12; done; }
 ocr() { shot .cur; [[ -f $OUT/.cur.png ]] || return 0; convert "$OUT/.cur.png" -colorspace gray -negate -resize 150% "$OUT/.cur-ocr.png"; tesseract "$OUT/.cur-ocr.png" - --psm 6 2>/dev/null; }
 wait_for() { local t=0; until ocr | grep -qi "$1"; do (( t >= $2 )) && { echo "TIMEOUT: $1"; shot "failure-$(echo "$1" | tr -c 'a-z0-9' -)"; return 1; }; sleep 5; t=$((t+5)); done; sleep 1; }
@@ -53,7 +54,7 @@ step "install disk" 60 12-disk; press ret
 wait_for "installation mode\|recovery possible" 60 || exit 1
 if ocr | grep -qi "installation mode"; then press ret; fi
 step "recovery possible" 60 13-warning
-if [[ $ENCRYPT == 1 ]]; then press ret; else press ctrl-c; step "without encryption" 30 14-unencrypted; press ret; fi
+if [[ $ENCRYPT == 1 ]]; then press ret; else press ctrl-c; step "DISABLED" 30 14-unencrypted; press ret; fi
 echo "install started $(date +%T)"
 t=0
 while true; do
@@ -82,7 +83,7 @@ ocr > "$OUT/after-reboot-ocr.txt"
 sleep 90; shot 22-after-login-90s
 sleep 60; shot 23-after-login-150s
 # Console probe on tty3.
-press ctrl-alt-f3; sleep 8; shot 24-tty3
+chord ctrl alt f3; sleep 8; shot 24-tty3
 type_text hory; press ret; sleep 3; type_text monarch; press ret; sleep 6
 shot 25-tty3-logged-in
 type_text "sudo mount /dev/sr0 /mnt"; press ret; sleep 3; type_text monarch; press ret; sleep 3
