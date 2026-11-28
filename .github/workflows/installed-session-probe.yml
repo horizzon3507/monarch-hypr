@@ -3,11 +3,15 @@ name: Installed Session Probe
 # Manual only. Real wizard install of a Build ISO artifact in QEMU, reboot,
 # sddm login, then dump the state of the installer-created account.
 on:
+  push:
+    branches: [probe/installed-session]
+    paths: [.github/workflows/installed-session-probe.yml, iso/test/ci/qemu-full-install-probe.sh, iso/test/ci/installed-probe.sh]
   workflow_dispatch:
     inputs:
       iso_run_id:
         description: Build ISO run id whose monarch-iso artifact to install
-        required: true
+        required: false
+        default: '46133168545'
 
 permissions:
   actions: read
@@ -23,7 +27,7 @@ jobs:
         with:
           name: monarch-iso
           path: iso-dl/
-          run-id: ${{ inputs.iso_run_id }}
+          run-id: ${{ inputs.iso_run_id || '46133168545' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Install via the wizard, reboot, probe
         run: |
