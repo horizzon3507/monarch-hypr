@@ -54,7 +54,7 @@ step "install disk" 60 12-disk; press ret
 wait_for "installation mode\|recovery possible" 60 || exit 1
 if ocr | grep -qi "installation mode"; then press ret; fi
 step "recovery possible" 60 13-warning
-if [[ $ENCRYPT == 1 ]]; then press ret; else press ctrl-c; step "DISABLED" 30 14-unencrypted; press ret; fi
+if [[ $ENCRYPT == 1 ]]; then press ret; else chord ctrl c; step "DISABLED" 30 14-unencrypted; press ret; fi
 echo "install started $(date +%T)"
 t=0
 while true; do
