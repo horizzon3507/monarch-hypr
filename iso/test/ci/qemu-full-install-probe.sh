@@ -4,6 +4,7 @@
 # usage: qemu-full-install-probe.sh <iso> <outdir>
 set -uo pipefail
 ISO=$1 OUT=$(realpath -m "$2"); mkdir -p "$OUT"
+LAYOUT=${PROBE_LAYOUT:-}  # br-abnt2 = pick "Portuguese (Brazil)" like the user did
 ENCRYPT=${PROBE_ENCRYPT:-0}  # 1 = the wizard default (LUKS), what a user gets by pressing Return
 sudo apt-get update -qq
 sudo apt-get install -y -qq qemu-system-x86 ovmf imagemagick tesseract-ocr socat genisoimage >/dev/null
@@ -33,6 +34,10 @@ qmp() { printf '{"execute":"qmp_capabilities"}\n{"execute":"%s","arguments":%s}\
 shot() { rm -f "$OUT/$1.ppm"; qmp screendump "{\"filename\":\"$OUT/$1.ppm\"}"; sleep 1; [[ -s $OUT/$1.ppm ]] && convert "$OUT/$1.ppm" "$OUT/$1.png" && rm -f "$OUT/$1.ppm"; }
 press() { qmp send-key "{\"keys\":[{\"type\":\"qcode\",\"data\":\"$1\"}]}"; }
 chord() { qmp send-key "{\"keys\":[$(printf '{"type":"qcode","data":"%s"},' "$@" | sed 's/,$//')]}"; }
+# Password as physical KEYS, so the layout decides the characters. With br-abnt2 the
+# semicolon key is c-cedilla and the slash key is ";" - a US-vs-BR mismatch between the
+# installer console, the initramfs prompt and sddm shows up as a failed unlock/login.
+pw() { if [[ -n $LAYOUT ]]; then local k; for k in m o n a r c h semicolon slash; do press $k; sleep 0.12; done; else pw; fi; }
 type_text() { local i c; for ((i=0;i<${#1};i++)); do c=${1:i:1}; case $c in " ") c=spc;; .) c=dot;; /) c=slash;; -) c=minus;; esac; press "$c"; sleep 0.12; done; }
 ocr() { shot .cur; [[ -f $OUT/.cur.png ]] || return 0; convert "$OUT/.cur.png" -colorspace gray -negate -resize 150% "$OUT/.cur-ocr.png"; tesseract "$OUT/.cur-ocr.png" - --psm 6 2>/dev/null; }
 wait_for() { local t=0; until ocr | grep -qi "$1"; do (( t >= $2 )) && { echo "TIMEOUT: $1"; shot "failure-$(echo "$1" | tr -c 'a-z0-9' -)"; return 1; }; sleep 5; t=$((t+5)); done; sleep 1; }
@@ -40,10 +45,10 @@ step() { wait_for "$1" "$2" || exit 1; shot "$3"; echo "captured $3"; }
 
 launch -cdrom "$ISO" -boot d
 step opinionated 480 01-greeter; press ret
-step "keyboard layout" 300 02-keyboard; press home; sleep 1; press ret
+step "keyboard layout" 300 02-keyboard; if [[ -n $LAYOUT ]]; then for _ in $(seq 22); do press down; sleep 0.15; done; sleep 1; shot 02b-layout-selected; else press home; sleep 1; fi; press ret
 step Username 120 03-user; type_text hory; press ret
-step Password 60 04-pass; type_text monarch; press ret
-step "Must match" 60 05-pass2; type_text monarch; press ret
+step Password 60 04-pass; pw; press ret
+step "Must match" 60 05-pass2; pw; press ret
 step "Full name" 60 06-name; press ret
 step "Email address" 60 07-email; press ret
 step Hostname 60 08-host; press ret
@@ -73,20 +78,20 @@ for t in 10 25 45 70; do sleep $((t==10?10:t==25?15:t==45?20:25)); shot "19-firs
 if [[ $ENCRYPT == 1 ]]; then
   # Encrypted boots stop at the LUKS prompt (passphrase = the account password).
   # Type it blind, like the repo's own harness: the prompt is not reliably visible.
-  type_text monarch; sleep 1; shot 19b-luks-typed; press ret
+  pw; sleep 1; shot 19b-luks-typed; press ret
 fi
 sleep 100; shot 20-after-reboot
 ocr > "$OUT/after-reboot-ocr.txt"
 # Unencrypted installs stop at the sddm greeter (password only); encrypted
 # installs autologin. Typing the password at a desktop is harmless.
-[[ $ENCRYPT == 1 ]] || { type_text monarch; press ret; }
+[[ $ENCRYPT == 1 ]] || { pw; press ret; }
 sleep 90; shot 22-after-login-90s
 sleep 60; shot 23-after-login-150s
 # Console probe on tty3.
 chord ctrl alt f3; sleep 8; shot 24-tty3
-type_text hory; press ret; sleep 3; type_text monarch; press ret; sleep 6
+type_text hory; press ret; sleep 3; pw; press ret; sleep 6
 shot 25-tty3-logged-in
-type_text "sudo mount /dev/sr0 /mnt"; press ret; sleep 3; type_text monarch; press ret; sleep 3
+type_text "sudo mount /dev/sr0 /mnt"; press ret; sleep 3; pw; press ret; sleep 3
 type_text "bash /mnt/p.sh"; press ret
 sleep 45; shot 26-probe-done
 sleep 15
