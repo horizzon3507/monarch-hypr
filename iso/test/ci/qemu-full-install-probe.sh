@@ -92,6 +92,7 @@ chord ctrl alt f3; sleep 8; shot 24-tty3
 type_text hory; press ret; sleep 3; pw; press ret; sleep 6
 shot 25-tty3-logged-in
 type_text "sudo mount /dev/sr0 /mnt"; press ret; sleep 3; pw; press ret; sleep 3
+type_text "sudo chmod 666 /dev/ttyS0"; press ret; sleep 2
 type_text "bash /mnt/p.sh"; press ret
 sleep 45; shot 26-probe-done
 sleep 15

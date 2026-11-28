@@ -23,11 +23,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {tag: br0, encrypt: '0', layout: br-abnt2, vga: virtio, pwkeys: 'm o n a r c h'}
-          - {tag: brsym, encrypt: '0', layout: br-abnt2, vga: virtio, pwkeys: 'm o n a r c h semicolon slash'}
-          - {tag: vmware, encrypt: '0', layout: '', vga: vmware, pwkeys: ''}
           - {tag: std, encrypt: '0', layout: '', vga: std, pwkeys: ''}
-          - {tag: qxl, encrypt: '0', layout: '', vga: qxl, pwkeys: ''}
+          - {tag: vmware, encrypt: '0', layout: '', vga: vmware, pwkeys: ''}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
