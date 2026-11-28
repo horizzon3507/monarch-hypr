@@ -85,11 +85,13 @@ chord ctrl alt f3; sleep 8
 type_text hory; press ret; sleep 3; pw; press ret; sleep 6
 type_text "sudo true"; press ret; sleep 2; pw; press ret; sleep 3
 type_text "sudo loadkeys us"; press ret; sleep 3   # US console from here on; sudo stays authenticated
-type_text "clear; cat /etc/vconsole.conf; cat .config/hypr/keyboard.lua"; press ret; sleep 3; shot 25-vconsole-and-session-keyboard-before
+type_text "clear"; press ret; sleep 1
+type_text "cat /etc/vconsole.conf .config/hypr/keyboard.lua"; press ret; sleep 3; shot 25-vconsole-and-session-keyboard-before
 type_text "sudo mount /dev/sr0 /mnt"; press ret; sleep 4
 type_text "sudo install -m644 /mnt/sddm-hyprland.lua /usr/share/sddm/hyprland.lua"; press ret; sleep 3
 type_text "bash /mnt/detect.sh"; press ret; sleep 3
-type_text "clear; cat .config/hypr/keyboard.lua"; press ret; sleep 3; shot 26-session-keyboard-after
+type_text "clear"; press ret; sleep 1
+type_text "cat .config/hypr/keyboard.lua"; press ret; sleep 3; shot 26-session-keyboard-after
 type_text "sudo systemctl restart sddm"; press ret; sleep 25
 # AFTER: the greeter (restarted with the fixed config) must accept the same keys.
 chord ctrl alt f1; sleep 20; shot 30-greeter-after-fix
