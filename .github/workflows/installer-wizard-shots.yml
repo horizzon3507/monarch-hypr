@@ -1,0 +1,41 @@
+name: Installer Wizard Screenshots
+
+# Manual only. Drives the real installer wizard from a Build ISO artifact in
+# QEMU, screenshots each screen and checks the confirm/prompt colors by pixel.
+on:
+  push:
+    branches: [fix/installer-confirm-purple]
+    paths: ['.github/workflows/installer-wizard-shots.yml']
+  workflow_dispatch:
+    inputs:
+      iso_run_id:
+        description: Build ISO run id whose monarch-iso artifact to test
+        required: true
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  wizard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6.0.0
+        with:
+          name: monarch-iso
+          path: iso-dl/
+          run-id: ${{ inputs.iso_run_id || '46188553350' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Drive the installer wizard and check colors
+        run: bash iso/test/ci/qemu-wizard-shots.sh "$(ls iso-dl/monarch-*.iso | head -1)" wizard-out
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: wizard-shots
+          path: |
+            wizard-out/*.png
+            wizard-out/serial.log
+            wizard-out/info.txt
+          if-no-files-found: warn
