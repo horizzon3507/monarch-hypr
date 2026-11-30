@@ -50,6 +50,12 @@ jobs:
 
       - name: Build ISO in the CachyOS container
         working-directory: iso
+        env:
+          # Smallest image for the shipped artifact: zstd 19 saves ~38MiB over
+          # the default 12 (measurements in configs/profiledef.sh) and CI has
+          # nothing else to do with the box. Decompression speed is unchanged,
+          # so install and live boot cost nothing.
+          MONARCH_ISO_SQUASHFS_LEVEL: "19"
         run: |
           date -u
           ./bin/monarch-iso-make --no-boot-offer --keep-pkg-cache --local-source .. ../pkgs
